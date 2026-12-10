@@ -1,0 +1,35 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+
+# Certificados, llaves privadas y variables de entorno locales (NUNCA subir a Git)
+certs/
+*.p12
+*.jks
+*.pem
+*.key
+.env
+
+# Datos generados en ejecucion
+datos/
+*.db
+*.db-journal
+*.jsonl
+logs/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
