@@ -1,0 +1,44 @@
+# Orquestacion opcional en contenedores Docker (requiere archivo .env y carpeta certs/ generados localmente)
+services:
+  broker-eventos:
+    build: .
+    env_file: .env
+    volumes:
+      - ./certs:/app/certs:ro
+      - ./datos:/app/datos
+    ports:
+      - "6000:6000"
+    command: ["java", "-cp", "broker-eventos/target/classes:broker-eventos/target/lib/*", "mx.itson.invernaderos.broker.BrokerEventosMain", "6000"]
+
+  proveedores-externos:
+    build: .
+    env_file: .env
+    volumes:
+      - ./certs:/app/certs:ro
+    ports:
+      - "2525:2525"
+      - "9443:9443"
+    command: ["java", "-cp", "simuladores-externos/target/classes:simuladores-externos/target/lib/*", "mx.itson.invernaderos.simuladores.SimuladorProveedoresMain", "2525", "9443"]
+
+  plataforma-sensores:
+    build: .
+    depends_on:
+      - broker-eventos
+    env_file: .env
+    volumes:
+      - ./certs:/app/certs:ro
+      - ./datos:/app/datos
+    ports:
+      - "5000:5000"
+      - "8443:8443"
+    command: ["java", "-cp", "plataforma-sensores/target/classes:plataforma-sensores/target/lib/*", "mx.itson.invernaderos.plataforma.PlataformaMain", "5000", "8443", "broker-eventos", "6000"]
+
+  servicio-notificaciones:
+    build: .
+    depends_on:
+      - broker-eventos
+      - proveedores-externos
+    env_file: .env
+    volumes:
+      - ./certs:/app/certs:ro
+    command: ["java", "-cp", "servicio-notificaciones/target/classes:servicio-notificaciones/target/lib/*", "mx.itson.invernaderos.notificaciones.NotificacionesMain", "broker-eventos", "6000", "proveedores-externos", "2525", "https://proveedores-externos:9443/push/send"]
