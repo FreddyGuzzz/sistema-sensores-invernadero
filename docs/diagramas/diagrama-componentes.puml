@@ -1,0 +1,175 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam componentStyle uml2
+skinparam nodesep 80
+skinparam ranksep 55
+skinparam padding 8
+
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    FontColor #0F172A
+    FontStyle bold
+}
+skinparam component {
+    BackgroundColor #FFFFFF
+    BorderColor #1E40AF
+    FontColor #0F172A
+}
+skinparam interface {
+    BackgroundColor #DBEAFE
+    BorderColor #1D4ED8
+}
+skinparam database {
+    BackgroundColor #ECFDF5
+    BorderColor #047857
+}
+
+title Diagrama de Componentes UML 2.5 — Proyecto Final Seguro: Sistema de Sensores en Invernadero
+
+' === CAPA SUPERIOR: PERSISTENCIA Y BD ===
+package "Módulo de Persistencia" as PkgPers {
+    database "SQLite\ninvernaderos.db\n(PreparedStatement)" <<database>> as SQLite
+    component "DatabaseManager\n(Capa JDBC WAL)" as DbMgr
+    component "SqliteSensorRepository" <<Repository>> as SensorRepo
+    component "SqliteMedicionRepository" <<Repository>> as MedRepo
+    component "SqliteAlarmaRepository" <<Repository>> as AlarmRepo
+    component "PersistenciaMediciones\nSuscriptor" as PersSub
+
+    DbMgr -up-> SQLite : JDBC / SQL
+    SensorRepo -up-> DbMgr
+    MedRepo -up-> DbMgr
+    AlarmRepo -up-> DbMgr
+    PersSub -left-> MedRepo : guarda
+}
+
+interface "ISensorRepository" as ISensorRepo
+interface "IMedicionRepository" as IMedRepo
+interface "IAlarmaRepository" as IAlarmRepo
+
+SensorRepo -down- ISensorRepo
+MedRepo -down- IMedRepo
+AlarmRepo -down- IAlarmRepo
+ISensorRepo -[hidden]right- IMedRepo
+IMedRepo -[hidden]right- IAlarmRepo
+
+' === CAPA MEDIA: MÓDULOS DE NEGOCIO ===
+package "Módulo de Gestión de Sensores" as PkgSens {
+    component "RegistroSensoresService" as RegSens
+}
+
+package "Módulo de Consultas y Reportes" as PkgRep {
+    component "ServicioConsultas" as SrvCons
+    component "ServicioReportes" as SrvRep
+    SrvRep ..> SrvCons : consulta
+}
+
+package "Módulo de Gestión de Alarmas" as PkgAlarm {
+    component "ConfiguracionAlarmas\nService" as ConfAlarm
+    component "RegistroAlarmas\nService" as RegAlarm
+    component "MotorReglas\nSuscriptor" <<Rule Engine>> as MotorReglas
+}
+
+RegSens .up.> ISensorRepo
+SrvCons .up.> IMedRepo
+SrvCons .up.> ISensorRepo
+ConfAlarm .up.> IAlarmRepo
+RegAlarm .up.> IAlarmRepo
+MotorReglas .up.> IAlarmRepo : reglas / alarmas
+MotorReglas .up.> ISensorRepo : invernadero
+
+' === MÓDULO TRANSVERSAL DE SEGURIDAD ===
+package "Capa de Seguridad (common.security)" as PkgSec #FEF3C7 {
+    component "TlsContextFactory\n(TLS 1.3 PKCS12)" <<security>> as TlsFac
+    component "CryptoUtil\n(HMAC-SHA256 + PBKDF2)" <<security>> as Crypto
+    component "JwtUtil\n(JWT HS256 / RBAC)" <<security>> as JwtComp
+}
+
+' === INGESTA DE DATOS SEGURA ===
+component "Gateway TCP/mTLS\n(3 Marcas + Cert X.509\n+ HMAC-SHA256)" <<external>> as Gateway
+interface "ImTlsBinarioIngesta\n(mTLS :5000)" as ITcp
+
+package "Módulo de Ingesta de Datos" as PkgIngesta {
+    component "ServidorTcpIngesta\n(mTLS 1.3 + Auth GW\n+ Verificador HMAC)" as TcpSrv
+    component "DecodificadorFactory" <<Factory>> as DecFactory
+    interface "IDecodificador" as IDec
+    component "AgroSense (0x01)\nESP32 (0x02)\nGreenTech (0x03)" <<Adapter>> as Adapters
+
+    TcpSrv ..> DecFactory : selecciona
+    DecFactory ..> IDec : retorna
+    Adapters -up-|> IDec
+}
+
+Gateway .down.> ITcp : mTLS 1.3 + Auth\n+ HMAC-SHA256
+TcpSrv -up- ITcp
+TcpSrv ..> TlsFac : SSLServerSocket (mTLS)
+TcpSrv ..> Crypto : verifica HMAC
+
+' === INTEGRACIÓN HTTPS SEGURA ===
+package "Módulo de Integración (HTTPS)" as PkgInt {
+    component "ApiRestServer\n(HTTPS :8443 | JWT RBAC\nGET+POST | X-API-Key\n+ RateLimit 429)" as ApiRest
+    component "Dashboard Web\n(Login JWT + Canvas)" as WebUI
+    ApiRest ..> WebUI : sirve UI
+}
+
+interface "IApiDatosHTTPS\n(TLS :8443)" as IApiRest
+WebUI -[hidden]down- IApiRest
+ApiRest -down- IApiRest
+
+ApiRest .up.> RegSens
+ApiRest .up.> SrvRep
+ApiRest .up.> SrvCons
+ApiRest .up.> ConfAlarm
+ApiRest .up.> RegAlarm
+ApiRest ..> JwtComp : valida JWT
+ApiRest ..> TlsFac : HttpsServer
+
+component "Sistema Externo\nBI / Estadística" <<external>> as SistemaBI
+component "Navegador Web\n(Admin / Operador)" <<external>> as ClienteWeb
+SistemaBI .up.> IApiRest : HTTPS TLS 1.3\n(X-API-Key + RateLimit)
+ClienteWeb .up.> IApiRest : HTTPS TLS 1.3\n(JWT HS256)
+
+' === COMUNICACIÓN (MOM SEGURO) Y NOTIFICACIONES ===
+interface "IPublicadorEventos\n(TLS :6000)" as IPub
+interface "ISuscriptorEventos\n(TLS :6000)" as ISub
+IPub -[hidden]right- ISub
+
+package "Módulo de Comunicación (Proceso Independiente)" as PkgCom {
+    component "BrokerEventosServer\n(TLS 1.3 + Token ACL\n+ Verificador HMAC)" <<MOM / Pub-Sub>> as Broker
+    artifact "broker-events.jsonl\n(Bitácora MOM)" as Journal
+    Broker ..> Journal : persiste
+}
+
+Broker -up- IPub
+Broker -up- ISub
+
+TcpSrv .down.> IPub : publica (TOK_INGESTA)\nmedicion.recibida
+MotorReglas .down.> IPub : publica (TOK_MOTOR)\nalarma.activada
+PersSub .down.> ISub : suscribe (TOK_PERS)\nmedicion.recibida
+MotorReglas .down.> ISub : suscribe (TOK_MOTOR)\nmedicion.recibida
+
+package "Módulo de Notificaciones (Proceso Independiente)" as PkgNotif {
+    component "NotificacionesMain\n(Despachador TLS)" as NotifMain
+    interface "ICanalNotificacion" as ICanal
+    component "ServicioCorreoSmtp\n(SMTPS + AUTH PLAIN)" as CanalSmtp
+    component "ServicioNotificacion\nMovilPush (HTTPS+HMAC)" as CanalPush
+
+    NotifMain ..> ICanal : invoca
+    CanalSmtp -up-|> ICanal
+    CanalPush -up-|> ICanal
+}
+
+NotifMain .left.> ISub : suscribe (TOK_NOTIF)\nalarma.activada
+
+component "Servidor SMTPS\n(TLS :2525)" <<external>> as ExtSMTP
+component "Pasarela Push HTTPS\n(TLS :9443)" <<external>> as ExtPush
+
+CanalSmtp .down.> ExtSMTP : SMTPS TLS 1.3\n+ AUTH PLAIN
+CanalPush .down.> ExtPush : HTTPS POST\nBearer + HMAC
+
+@enduml

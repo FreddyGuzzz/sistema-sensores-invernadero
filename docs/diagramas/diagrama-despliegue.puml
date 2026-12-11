@@ -1,0 +1,110 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam nodesep 40
+skinparam ranksep 55
+skinparam padding 6
+
+skinparam node {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    FontColor #0F172A
+    FontStyle bold
+}
+skinparam artifact {
+    BackgroundColor #EFF6FF
+    BorderColor #2563EB
+    FontColor #0F172A
+}
+skinparam database {
+    BackgroundColor #ECFDF5
+    BorderColor #047857
+}
+
+title Diagrama de Despliegue UML 2.5 — Proyecto Final Seguro: Sistema de Sensores en Invernadero
+
+' === FILA SUPERIOR: CLIENTES Y FUENTES EXTERNAS ===
+node "Gateway TCP/mTLS de Invernadero\n<<device>>" as NodeGateway {
+    node "JVM 17 (Cliente mTLS 1.3)\n<<executionEnvironment>>" as EnvGateway {
+        artifact "simuladores-externos.jar\n(SimuladorGatewayTcpMain)" as ArtGateway
+        artifact "gateway-client.p12 +\ntruststore.p12" as TsGw #FEF3C7
+    }
+}
+
+node "Estación Cliente (Admin / Dueño)\n<<device>>" as NodeCliente {
+    node "Navegador Web (HTTPS)\n<<executionEnvironment>>" as EnvBrowser {
+        artifact "Dashboard Web Interactivo\n(Login JWT HS256 + Canvas)" as ArtWeb
+    }
+}
+
+node "Servidor Externo BI / Estadística\n<<external system>>" as NodeBI {
+    node "JVM 17 (Cliente HTTPS)\n<<executionEnvironment>>" as EnvBI {
+        artifact "simuladores-externos.jar\n(SimuladorSistemaBiMain)" as ArtBI
+        artifact "truststore.p12" as TsBi #FEF3C7
+    }
+}
+
+' === FILA CENTRAL: PLATAFORMA SEGURA, BD Y BROKER MOM SEGURO ===
+node "Servidor de Aplicación — Plataforma Segura\n<<server>>" as NodePlataforma {
+    node "JVM 17 (TLS :5000 | HTTPS :8443)\n<<executionEnvironment>>" as EnvPlataforma {
+        artifact "plataforma-sensores.jar\n• Ingesta TCP/mTLS + Auth GW + HMAC + Adapters\n• Gestión de Sensores y Alarmas (Motor Reglas)\n• Consultas, Reportes e Integración HTTPS\n  (PBKDF2 + JWT RBAC GET/POST + X-API-Key + RateLimit)\n• Persistencia (Repositories + JDBC)" as ArtPlat
+        artifact "keystore.p12 / truststore.p12" as KsPlat #FEF3C7
+    }
+}
+
+node "Volumen / Servidor de Base de Datos\n<<storage>>" as NodeDB {
+    database "invernaderos.db\n<<SQLite RDBMS WAL>>" as SQLiteDB
+}
+
+node "Servidor Bus de Eventos Seguro (MOM)\n<<server>>" as NodeBroker {
+    node "JVM 17 (TLS 1.3 :6000)\n<<executionEnvironment>>" as EnvBroker {
+        artifact "broker-eventos.jar\n(Pub/Sub + Token ACL + HMAC)" as ArtBroker
+        artifact "broker-events.jsonl\n(Bitácora Persistente)" as ArtJournal
+        artifact "keystore.p12" as KsBroker #FEF3C7
+    }
+}
+
+' === FILA INFERIOR: NOTIFICACIONES Y PROVEEDORES EXTERNOS SEGUROS ===
+node "Servidor de Notificaciones Seguro\n<<server>>" as NodeNotif {
+    node "JVM 17 (Suscriptor TLS MOM)\n<<executionEnvironment>>" as EnvNotif {
+        artifact "servicio-notificaciones.jar\n(SMTPS + HTTPS Push)" as ArtNotif
+        artifact "truststore.p12" as TsNotif #FEF3C7
+    }
+}
+
+node "Servidor Externo SMTPS\n<<external system>>" as NodeSmtp {
+    node "Receptor SMTPS (TLS :2525)\n<<executionEnvironment>>" as EnvSmtp {
+        artifact "SimuladorProveedoresMain\n(SMTPS + AUTH PLAIN)" as ArtSmtp
+        artifact "keystore.p12" as KsSmtp #FEF3C7
+    }
+}
+
+node "Pasarela Push Móvil HTTPS\n<<external system>>" as NodePush {
+    node "Servidor HTTPS (:9443)\n<<executionEnvironment>>" as EnvPush {
+        artifact "SimuladorProveedoresMain\n(Bearer + X-Signature-SHA256)" as ArtPush
+        artifact "keystore.p12" as KsPush #FEF3C7
+    }
+}
+
+' === RUTAS DE COMUNICACIÓN SEGURAS ===
+NodeGateway -down-> NodePlataforma : <<mTLS 1.3 / Binario>>\nPuerto 5000\n(Cert X.509 + Auth GW + HMAC)
+
+NodeCliente -down-> NodePlataforma : <<HTTPS TLS 1.3 / REST>>\nPuerto 8443\n(PBKDF2 + JWT RBAC GET/POST)
+
+NodeBI -down-> NodePlataforma : <<HTTPS TLS 1.3 / REST>>\nPuerto 8443\n(X-API-Key + Rate Limit 429)
+
+NodePlataforma -right-> NodeDB : <<JDBC / SQL>>\n(PreparedStatement +\nPatrón Repository)
+
+NodePlataforma <-down-> NodeBroker : <<TLS 1.3 / NDJSON (MOM)>>\nPuerto 6000\n(Tokens ACL + HMAC-SHA256)
+
+NodeBroker -down-> NodeNotif : <<TLS 1.3 / NDJSON (MOM)>>\nPuerto 6000\n(ACL alarma.activada + HMAC)
+
+NodeNotif -down-> NodeSmtp : <<SMTPS TLS 1.3>>\nPuerto 2525\n(AUTH PLAIN + Correo)
+
+NodeNotif -down-> NodePush : <<HTTPS TLS 1.3 POST>>\nPuerto 9443\n(Bearer Token + HMAC-SHA256)
+
+@enduml
