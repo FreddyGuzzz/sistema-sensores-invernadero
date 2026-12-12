@@ -1,144 +1,623 @@
-<!DOCTYPE html>
-<html lang="es">
+<!doctype html>
+<html lang="es-MX">
 <head>
     <meta charset="UTF-8">
-    <title>Monitoreo Seguro de Sensores en Invernadero</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Invernaderos Yaqui · Panel de Monitoreo</title>
     <style>
-        :root { --bg: #0f172a; --card: #1e293b; --accent: #10b981; --warn: #ef4444; --blue: #38bdf8; --text: #e2e8f0; --muted: #94a3b8; }
-        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-        body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-        header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px; }
-        h1 { margin: 0; font-size: 1.35rem; color: var(--accent); }
-        .badge { background: #064e3b; color: #6ee7b7; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; }
-        .badge-warn { background: #7f1d1d; color: #fecaca; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-bottom: 20px; }
-        .card { background: var(--card); border: 1px solid #334155; border-radius: 10px; padding: 16px; }
-        .card h2 { margin: 0 0 12px 0; font-size: 1rem; color: var(--blue); }
-        table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-        th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #334155; }
-        th { color: var(--muted); font-weight: 600; }
-        canvas { width: 100%; height: 210px; background: #0b1220; border-radius: 8px; border: 1px solid #334155; }
-        .row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
-        input, select, button { background: #0f172a; color: var(--text); border: 1px solid #475569; border-radius: 6px; padding: 6px 10px; font-size: 0.82rem; }
-        button { background: var(--accent); color: #052e16; font-weight: 700; cursor: pointer; border: none; }
-        button.sec, button.small { background: #334155; color: var(--text); }
-        button.small { padding: 3px 8px; font-size: 0.75rem; }
-        button.danger { background: #7f1d1d; color: #fecaca; }
-        button:hover { opacity: 0.9; }
-        .alarm-row { color: #fca5a5; }
-        .closed-row { color: #94a3b8; }
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
-        .kpi { background: #0b1220; border-left: 4px solid var(--accent); padding: 12px; border-radius: 6px; }
-        .kpi .val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
-        .muted { color: var(--muted); font-size: 0.78rem; }
-        .auth-bar { background: #0b1220; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-        #feedback { font-size: 0.82rem; margin-bottom: 10px; min-height: 18px; }
+        :root {
+            --green: #008b3b;
+            --green-dark: #006f2e;
+            --green-light: #e9f6eb;
+            --terracotta: #d57a4d;
+            --terracotta-dark: #b65e37;
+            --terracotta-light: #fff0de;
+            --teal: #1f6b7d;
+            --teal-light: #e7f4f7;
+            --red: #c80022;
+            --red-light: #fff0f1;
+            --amber: #bc6c08;
+            --amber-light: #fff4e2;
+            --ink: #20283b;
+            --navy: #1e3442;
+            --muted: #667085;
+            --lavender: #eeeefe;
+            --line: #e1e3f1;
+            --surface: #ffffff;
+            --bg: #f7f7fd;
+            --radius: 10px;
+            --shadow: 0 4px 18px rgba(38, 43, 69, 0.06);
+            font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+            color: var(--ink);
+            background: var(--bg);
+        }
+
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+        button, input, select { font: inherit; }
+        button { cursor: pointer; border: 0; transition: background .14s, transform .12s, border-color .14s; }
+        button:active:not(:disabled) { transform: translateY(1px); }
+        input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 1px; border-color: var(--green); }
+
+        /* Header estilo operacional limpio */
+        .app-header {
+            min-height: 76px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 28px;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; }
+        .brand-mark {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            background: var(--green);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+            font-size: 16px;
+            letter-spacing: -0.5px;
+            flex-shrink: 0;
+        }
+        .brand strong { display: block; font-size: 16px; color: var(--navy); letter-spacing: -0.3px; }
+        .brand small { display: block; font-size: 10px; font-weight: 800; color: var(--green); letter-spacing: 0.6px; text-transform: uppercase; margin-top: 2px; }
+
+        .header-nav {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--lavender);
+            padding: 4px;
+            border-radius: 8px;
+        }
+        .header-nav button {
+            background: transparent;
+            color: #5a6279;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 9px 14px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .header-nav button.active {
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(0, 139, 59, 0.2);
+        }
+
+        .header-side { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .clock { font-size: 12px; font-weight: 800; color: var(--navy); background: var(--bg); border: 1px solid var(--line); padding: 7px 11px; border-radius: 6px; }
+
+        .auth-inline {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+            background: #f9f9fd;
+            border: 1px solid var(--line);
+            padding: 5px 8px;
+            border-radius: 8px;
+        }
+        .auth-inline input {
+            height: 34px;
+            padding: 0 10px;
+            border: 1px solid #d5d9ea;
+            border-radius: 6px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 12px;
+        }
+
+        /* Contenedor principal */
+        .workspace {
+            width: min(1440px, 100%);
+            margin: 0 auto;
+            padding: 24px 28px 36px;
+            flex: 1;
+        }
+
+        .page-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            color: var(--green);
+            margin-bottom: 4px;
+        }
+        .eyebrow-line { width: 18px; height: 2px; background: var(--terracotta); display: inline-block; }
+        .page-title h1 { margin: 0; font-size: 24px; color: var(--navy); letter-spacing: -0.5px; }
+        .page-title p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+        .title-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        /* Pills y botones */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+            background: var(--lavender);
+            color: var(--ink);
+            white-space: nowrap;
+        }
+        .pill.green { background: var(--green-light); color: var(--green-dark); }
+        .pill.red { background: var(--red-light); color: var(--red); }
+        .pill.amber { background: var(--amber-light); color: var(--amber); }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; }
+        .pill.red .dot { background: var(--red); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .btn.primary { background: var(--green); color: #fff; }
+        .btn.primary:hover { background: var(--green-dark); }
+        .btn.secondary { background: var(--lavender); color: var(--ink); }
+        .btn.secondary:hover { background: #dfe1f7; }
+        .btn.outline { background: #fff; color: var(--navy); border: 1px solid #d1d5e6; }
+        .btn.outline:hover { background: #f3f4fb; }
+        .btn.danger { background: var(--red-light); color: var(--red); border: 1px solid #f7c7cf; }
+        .btn.danger:hover { background: var(--red); color: #fff; }
+        .btn.compact { height: 30px; padding: 0 10px; font-size: 11px; }
+
+        /* Barra de feedback visible (ej. 401/403/201) */
+        .feedback-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 18px;
+        }
+        .feedback-bar.ok { background: var(--green-light); border-color: #b7dfc0; color: var(--green-dark); }
+        .feedback-bar.err { background: var(--red-light); border-color: #f4bcc5; color: var(--red); }
+
+        /* Tarjetas KPI por invernadero */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 16px 18px;
+            box-shadow: var(--shadow);
+            border-top: 3px solid var(--green);
+        }
+        .kpi-card:nth-child(2n) { border-top-color: var(--terracotta); }
+        .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .kpi-name { font-size: 13px; font-weight: 800; color: var(--navy); }
+        .kpi-metrics { display: flex; align-items: baseline; gap: 18px; margin: 8px 0 6px; }
+        .kpi-temp { font-size: 26px; font-weight: 900; color: var(--terracotta-dark); letter-spacing: -0.6px; }
+        .kpi-hum { font-size: 22px; font-weight: 800; color: var(--teal); letter-spacing: -0.4px; }
+        .kpi-sub { font-size: 11px; color: var(--muted); }
+
+        /* Paneles y layout */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 18px 20px;
+            min-width: 0;
+        }
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 0 0 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eef0f7;
+            flex-wrap: wrap;
+        }
+        .section-heading h2 { margin: 0; font-size: 15px; font-weight: 800; color: var(--navy); }
+        .section-heading small { font-size: 11px; color: var(--muted); }
+
+        /* Filtros estilo Storefront */
+        .filter-panel {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 12px;
+            background: #f7f7f5;
+            border: 1px solid #e5e9e6;
+            border-radius: 7px;
+            margin-bottom: 14px;
+        }
+        .field { display: flex; flex-direction: column; gap: 4px; min-width: 130px; flex: 1 1 140px; }
+        .field label {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--muted);
+        }
+        .field input, .field select {
+            height: 36px;
+            padding: 0 10px;
+            border: 1px solid #d7dce4;
+            border-radius: 6px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 12px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 225px;
+            background: #fcfcfd;
+            border: 1px solid #eaecf4;
+            border-radius: 8px;
+            display: block;
+        }
+        .legend-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .legend-swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+        /* Tablas limpias */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        th, td { text-align: left; padding: 10px 9px; border-bottom: 1px solid #eef0f7; }
+        th { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); background: #fafafe; }
+        tr:hover td { background: #fafbff; }
+        tr.alarm-row td { background: #fff7f8; }
+        tr.closed-row td { color: var(--muted); }
+        .muted { color: var(--muted); font-size: 12px; }
+
+        .admin-panel {
+            margin-top: 16px;
+            padding: 14px;
+            background: #f8f9fc;
+            border: 1px dashed #cfd5e6;
+            border-radius: 8px;
+        }
+        .admin-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .admin-panel-head strong { font-size: 12px; color: var(--navy); }
+        .form-inline { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+
+        .hidden-section { display: none !important; }
+
+        /* Footer */
+        .footer {
+            background: var(--surface);
+            border-top: 1px solid var(--line);
+            padding: 13px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        /* Toast */
+        #toast {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translate(-50%, 16px);
+            background: var(--navy);
+            color: #fff;
+            padding: 12px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(30, 52, 66, 0.25);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .2s;
+            z-index: 100;
+        }
+        #toast.show { opacity: 1; transform: translate(-50%, 0); }
+        #toast.err { background: var(--red); }
+
+        @media (max-width: 980px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .app-header { padding: 12px 16px; }
+            .workspace { padding: 18px 16px 28px; }
+        }
     </style>
 </head>
 <body>
-<header>
-    <div>
-        <h1>Sistema Seguro de Sensores en Invernadero</h1>
-        <div class="muted">ITSON · Sistemas Distribuidos · HTTPS TLS 1.3 + JWT RBAC + mTLS</div>
+
+<header class="app-header">
+    <div class="brand">
+        <div class="brand-mark">IY</div>
+        <div>
+            <strong>Invernaderos Yaqui</strong>
+            <small>Monitoreo de Sensores · HTTPS TLS 1.3</small>
+        </div>
     </div>
-    <div class="auth-bar">
-        <span id="authStatus" class="badge-warn">Sin sesión JWT (401 protegido)</span>
-        <input id="loginUser" value="admin" placeholder="Usuario" style="width:90px;">
-        <input id="loginPass" type="password" value="" placeholder="Contraseña" style="width:130px;">
-        <button onclick="iniciarSesion()">Iniciar sesión</button>
-        <button class="sec" onclick="cerrarSesion()">Salir</button>
+
+    <nav class="header-nav" aria-label="Secciones del panel">
+        <button class="active" onclick="cambiarVista('todo', this)">Vista general</button>
+        <button onclick="cambiarVista('graficas', this)">Gráficas</button>
+        <button onclick="cambiarVista('alarmas', this)">Alarmas y reglas</button>
+        <button onclick="cambiarVista('sensores', this)">Sensores</button>
+    </nav>
+
+    <div class="header-side">
+        <div class="clock" id="liveClock">--:--:--</div>
+        <div class="auth-inline">
+            <span id="authStatus" class="pill red"><span class="dot"></span> Sin sesión (401)</span>
+            <input id="loginUser" value="admin" placeholder="Usuario" style="width:92px;">
+            <input id="loginPass" type="password" value="" placeholder="Contraseña" style="width:118px;">
+            <button class="btn primary compact" onclick="iniciarSesion()">Entrar</button>
+            <button class="btn secondary compact" onclick="cerrarSesion()">Salir</button>
+        </div>
     </div>
 </header>
 
-<div id="feedback" class="muted">Inicia sesión con tus credenciales configuradas en .env (roles ADMIN u operador VIEWER).</div>
-<div class="kpi-grid" id="promediosContainer"></div>
-
-<div class="grid">
-    <div class="card">
-        <h2>Reporte Gráfico por Fecha (Temperatura y Humedad)</h2>
-        <div class="row">
-            <select id="sensorFilter" onchange="refreshAll()">
-                <option value="">Todos los sensores</option>
-            </select>
-            <input id="fechaDesde" type="datetime-local" title="Desde" onchange="refreshAll()">
-            <input id="fechaHasta" type="datetime-local" title="Hasta" onchange="refreshAll()">
-            <button onclick="limpiarFiltros()" class="small">Limpiar</button>
-            <span class="badge" id="statusBadge">HTTPS TLS 1.3</span>
+<main class="workspace">
+    <div class="page-title">
+        <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> Sistemas Distribuidos · Valle del Yaqui</div>
+            <h1>Panel de Control de Invernaderos</h1>
+            <p>Lecturas en tiempo real recibidas por TCP/mTLS, distribuidas en el broker y consultadas con JWT.</p>
         </div>
-        <canvas id="chartCanvas" width="700" height="210"></canvas>
-        <div class="muted" style="margin-top:6px;">
-            <span style="color:#f97316;">■ Temperatura (°C)</span> &nbsp;&nbsp;
-            <span style="color:#38bdf8;">■ Humedad (%)</span>
+        <div class="title-actions">
+            <span class="pill green" id="statusBadge"><span class="dot"></span> Esperando sesión</span>
+            <button class="btn outline" onclick="refreshAll()">Actualizar datos</button>
         </div>
     </div>
 
-    <div class="card">
-        <h2>Promedios por Invernadero</h2>
-        <canvas id="barCanvas" width="700" height="210"></canvas>
-        <div class="muted" style="margin-top:6px;">
-            Promedios en el rango de fechas (<span style="color:#f97316;">■ Temp °C</span> / <span style="color:#38bdf8;">■ Hum %</span>)
-        </div>
+    <div id="feedback" class="feedback-bar">
+        <span>Inicia sesión con tu usuario <b>operador</b> (VIEWER) o <b>admin</b> (ADMIN) configurado en <code>.env</code>.</span>
     </div>
-</div>
 
-<div class="grid">
-    <div class="card">
-        <h2>Historial de Alarmas</h2>
-        <div style="max-height:240px; overflow-y:auto;">
+    <section id="secKpis" class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-name">Acceso protegido</span><span class="pill amber">JWT requerido</span></div>
+            <div class="kpi-sub">Inicia sesión arriba para desbloquear los promedios por invernadero, gráficas e historial de alarmas.</div>
+        </div>
+    </section>
+
+    <section id="secGraficas" class="grid-2">
+        <div class="card">
+            <div class="section-heading">
+                <h2>Histórico por Fecha (Temperatura y Humedad)</h2>
+                <small>Últimas 25 lecturas filtradas</small>
+            </div>
+            <div class="filter-panel">
+                <div class="field">
+                    <label for="sensorFilter">Sensor</label>
+                    <select id="sensorFilter" onchange="refreshAll()">
+                        <option value="">Todos los sensores</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fechaDesde">Desde</label>
+                    <input id="fechaDesde" type="datetime-local" onchange="refreshAll()">
+                </div>
+                <div class="field">
+                    <label for="fechaHasta">Hasta</label>
+                    <input id="fechaHasta" type="datetime-local" onchange="refreshAll()">
+                </div>
+                <button class="btn secondary" onclick="limpiarFiltros()">Limpiar</button>
+            </div>
+            <canvas id="chartCanvas" width="700" height="225"></canvas>
+            <div class="legend-row">
+                <span><i class="legend-swatch" style="background:#d57a4d;"></i>Temperatura (°C)</span>
+                <span><i class="legend-swatch" style="background:#1f6b7d;"></i>Humedad (%)</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="section-heading">
+                <h2>Promedios por Invernadero</h2>
+                <small>Comparativa en el rango seleccionado</small>
+            </div>
+            <canvas id="barCanvas" width="700" height="225"></canvas>
+            <div class="legend-row">
+                <span><i class="legend-swatch" style="background:#d57a4d;"></i>Promedio Temp (°C)</span>
+                <span><i class="legend-swatch" style="background:#1f6b7d;"></i>Promedio Hum (%)</span>
+            </div>
+        </div>
+    </section>
+
+    <section id="secAlarmas" class="grid-2">
+        <div class="card">
+            <div class="section-heading">
+                <h2>Historial de Alarmas</h2>
+                <small>Últimos 20 eventos disparados</small>
+            </div>
+            <div class="table-wrap" style="max-height:290px; overflow-y:auto;">
+                <table>
+                    <thead>
+                        <tr><th>Hora</th><th>Sensor</th><th>Regla</th><th>Valor / Umbral</th><th>Estado</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody id="alarmasBody">
+                        <tr><td colspan="6" class="muted">Inicia sesión para consultar alarmas.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="section-heading">
+                <h2>Reglas de Alarma</h2>
+                <small>Evaluadas en paralelo por MotorReglasSuscriptor</small>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Sensor</th><th>Condición</th><th>Umbral</th><th>Destino</th><th></th></tr>
+                    </thead>
+                    <tbody id="reglasBody">
+                        <tr><td colspan="5" class="muted">Inicia sesión para consultar reglas.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="admin-panel">
+                <div class="admin-panel-head">
+                    <strong>Nueva regla de alarma</strong>
+                    <span class="pill amber">Requiere rol ADMIN</span>
+                </div>
+                <div class="form-inline">
+                    <div class="field" style="flex:1 1 115px;">
+                        <label for="newReglaSensor">Sensor</label>
+                        <input id="newReglaSensor" placeholder="Ej. AGRO-01">
+                    </div>
+                    <div class="field" style="flex:1 1 140px;">
+                        <label for="newReglaTipo">Tipo</label>
+                        <select id="newReglaTipo">
+                            <option value="TEMPERATURA_MAX">TEMPERATURA_MAX</option>
+                            <option value="TEMPERATURA_MIN">TEMPERATURA_MIN</option>
+                            <option value="HUMEDAD_MAX">HUMEDAD_MAX</option>
+                            <option value="HUMEDAD_MIN">HUMEDAD_MIN</option>
+                        </select>
+                    </div>
+                    <div class="field" style="flex:0 1 90px; min-width:85px;">
+                        <label for="newReglaUmbral">Umbral</label>
+                        <input id="newReglaUmbral" type="number" step="0.5" value="35">
+                    </div>
+                    <button class="btn primary" onclick="crearRegla()">Agregar regla</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="secSensores" class="card">
+        <div class="section-heading">
+            <h2>Sensores Registrados (Multimarca)</h2>
+            <small>Protocolos binarios 0x01 AgroSense · 0x02 ESP32 · 0x03 GreenTechPro</small>
+        </div>
+        <div class="table-wrap">
             <table>
-                <thead><tr><th>Hora</th><th>Sensor</th><th>Regla</th><th>Valor</th><th>Estado</th><th></th></tr></thead>
-                <tbody id="alarmasBody"></tbody>
+                <thead>
+                    <tr><th>Identificador</th><th>Invernadero</th><th>Marca</th><th>Formato de trama</th><th>Estado</th><th>Acción</th></tr>
+                </thead>
+                <tbody id="sensoresBody">
+                    <tr><td colspan="6" class="muted">Inicia sesión para consultar sensores.</td></tr>
+                </tbody>
             </table>
         </div>
-    </div>
-
-    <div class="card">
-        <h2>Reglas de Alarma Configuradas</h2>
-        <table>
-            <thead><tr><th>Sensor</th><th>Tipo</th><th>Umbral</th><th>Correo</th><th></th></tr></thead>
-            <tbody id="reglasBody"></tbody>
-        </table>
-        <h3 style="font-size:0.86rem; margin:12px 0 6px; color:#94a3b8;">Programar regla (Requiere JWT ADMIN)</h3>
-        <div class="row">
-            <input id="newReglaSensor" placeholder="Sensor (AGRO-01)" style="width:120px;">
-            <select id="newReglaTipo">
-                <option value="TEMPERATURA_MAX">TEMPERATURA_MAX</option>
-                <option value="TEMPERATURA_MIN">TEMPERATURA_MIN</option>
-                <option value="HUMEDAD_MAX">HUMEDAD_MAX</option>
-                <option value="HUMEDAD_MIN">HUMEDAD_MIN</option>
-            </select>
-            <input id="newReglaUmbral" type="number" step="0.5" value="35" style="width:72px;">
-            <button onclick="crearRegla()">Agregar</button>
+        <div class="admin-panel">
+            <div class="admin-panel-head">
+                <strong>Registrar nuevo sensor</strong>
+                <span class="pill amber">Requiere rol ADMIN</span>
+            </div>
+            <div class="form-inline">
+                <div class="field" style="flex:1 1 150px;">
+                    <label for="newSensorId">Identificador</label>
+                    <input id="newSensorId" placeholder="Ej. AGRO-02">
+                </div>
+                <div class="field" style="flex:1 1 180px;">
+                    <label for="newSensorMarca">Marca / Protocolo</label>
+                    <select id="newSensorMarca">
+                        <option value="AgroSense">AgroSense (0x01)</option>
+                        <option value="ESP32Custom">ESP32Custom (0x02)</option>
+                        <option value="GreenTechPro">GreenTechPro (0x03)</option>
+                    </select>
+                </div>
+                <div class="field" style="flex:0 1 110px; min-width:95px;">
+                    <label for="newSensorInv">Invernadero #</label>
+                    <input id="newSensorInv" type="number" value="1" min="1">
+                </div>
+                <button class="btn primary" onclick="registrarSensor()">Registrar sensor</button>
+            </div>
         </div>
-    </div>
-</div>
+    </section>
+</main>
 
-<div class="card">
-    <h2>Sensores Registrados (Multimarca)</h2>
-    <table>
-        <thead><tr><th>ID</th><th>Inv.</th><th>Marca</th><th>Formato</th><th>Estado</th><th>Acción</th></tr></thead>
-        <tbody id="sensoresBody"></tbody>
-    </table>
-    <h3 style="font-size:0.86rem; margin:12px 0 6px; color:#94a3b8;">Registrar sensor (Requiere JWT ADMIN)</h3>
-    <div class="row">
-        <input id="newSensorId" placeholder="ID (ej. AGRO-02)" style="width:130px;">
-        <select id="newSensorMarca">
-            <option value="AgroSense">AgroSense (0x01)</option>
-            <option value="ESP32Custom">ESP32Custom (0x02)</option>
-            <option value="GreenTechPro">GreenTechPro (0x03)</option>
-        </select>
-        <input id="newSensorInv" type="number" value="1" min="1" style="width:65px;">
-        <button onclick="registrarSensor()">Registrar</button>
-    </div>
-</div>
+<footer class="footer">
+    <span>ITSON · Ingeniería en Software · Sistemas Distribuidos</span>
+    <span>Canal HTTPS TLS 1.3 · Autenticación PBKDF2 + JWT HS256</span>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 let jwtToken = null;
+let toastTimer = null;
+
+function actualizarReloj() {
+    document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('es-MX', { hour12: false });
+}
+actualizarReloj();
+setInterval(actualizarReloj, 1000);
+
+function cambiarVista(vista, btn) {
+    document.querySelectorAll('.header-nav button').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const secG = document.getElementById('secGraficas');
+    const secA = document.getElementById('secAlarmas');
+    const secS = document.getElementById('secSensores');
+    secG.classList.toggle('hidden-section', vista !== 'todo' && vista !== 'graficas');
+    secA.classList.toggle('hidden-section', vista !== 'todo' && vista !== 'alarmas');
+    secS.classList.toggle('hidden-section', vista !== 'todo' && vista !== 'sensores');
+}
+
+function showToast(msg, isError) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show' + (isError ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = ''; }, 3200);
+}
 
 function setFeedback(msg, isError) {
     const el = document.getElementById('feedback');
     el.textContent = msg;
-    el.style.color = isError ? '#fca5a5' : '#6ee7b7';
+    el.className = 'feedback-bar ' + (isError ? 'err' : 'ok');
+    showToast(msg, isError);
 }
 
 function authHeaders() {
@@ -174,21 +653,22 @@ async function iniciarSesion() {
     if (res.ok) {
         jwtToken = data.token;
         const badge = document.getElementById('authStatus');
-        badge.textContent = `JWT activo: ${data.username} (${data.role})`;
-        badge.className = 'badge';
-        setFeedback('Sesión iniciada correctamente (JWT HS256).', false);
+        badge.innerHTML = `<span class="dot"></span> ${data.username} (${data.role})`;
+        badge.className = 'pill green';
+        setFeedback(`Sesión iniciada como ${data.username} con rol ${data.role} (JWT HS256).`, false);
         refreshAll();
     } else {
-        setFeedback('Login rechazado (' + res.status + '): ' + data.error, true);
+        setFeedback('Login rechazado (HTTP ' + res.status + '): ' + (data.error || 'Credenciales inválidas'), true);
     }
 }
 
 function cerrarSesion() {
     jwtToken = null;
     const badge = document.getElementById('authStatus');
-    badge.textContent = 'Sin sesión JWT (401 protegido)';
-    badge.className = 'badge-warn';
-    setFeedback('Sesión cerrada.', false);
+    badge.innerHTML = '<span class="dot"></span> Sin sesión (401)';
+    badge.className = 'pill red';
+    document.getElementById('statusBadge').innerHTML = '<span class="dot"></span> Esperando sesión';
+    setFeedback('Sesión cerrada. Las consultas vuelven a estar bloqueadas con HTTP 401.', false);
 }
 
 async function fetchAuthJson(url) {
@@ -199,7 +679,7 @@ async function fetchAuthJson(url) {
 
 async function refreshAll() {
     if (!jwtToken) {
-        document.getElementById('statusBadge').textContent = 'Inicia sesión JWT';
+        document.getElementById('statusBadge').innerHTML = '<span class="dot"></span> Inicia sesión JWT';
         return;
     }
     try {
@@ -219,11 +699,17 @@ async function refreshAll() {
             sensores.map(s => `<option value="${s.identificador}">${s.identificador} (${s.marca})</option>`).join('');
         sel.value = currentVal;
 
-        document.getElementById('promediosContainer').innerHTML = promedios.map(p => `
-            <div class="kpi">
-                <div class="muted">${p.nombre} (${p.totalMediciones} lecturas)</div>
-                <div class="val">${p.promedioTemperaturaC} °C &nbsp;|&nbsp; ${p.promedioHumedadPct} %</div>
-                <div class="muted">Temp Min/Max: ${p.minTemperaturaC}°C / ${p.maxTemperaturaC}°C</div>
+        document.getElementById('secKpis').innerHTML = promedios.map(p => `
+            <div class="kpi-card">
+                <div class="kpi-top">
+                    <span class="kpi-name">${p.nombre}</span>
+                    <span class="pill green">${p.totalMediciones} lecturas</span>
+                </div>
+                <div class="kpi-metrics">
+                    <span class="kpi-temp">${p.promedioTemperaturaC} °C</span>
+                    <span class="kpi-hum">${p.promedioHumedadPct} %</span>
+                </div>
+                <div class="kpi-sub">Rango temperatura: ${p.minTemperaturaC} °C mín. / ${p.maxTemperaturaC} °C máx.</div>
             </div>
         `).join('');
 
@@ -231,16 +717,25 @@ async function refreshAll() {
 
         document.getElementById('sensoresBody').innerHTML = sensores.map(s => {
             const nextEstado = s.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+            const pillClass = s.estado === 'ACTIVO' ? 'green' : 'amber';
             return `<tr>
-                <td><b>${s.identificador}</b></td><td>#${s.invernaderoId}</td><td>${s.marca}</td>
-                <td class="muted">${s.informacionInterpretacion}</td><td>${s.estado}</td>
-                <td><button class="small" onclick="cambiarEstadoSensor('${s.identificador}','${nextEstado}')">${nextEstado === 'ACTIVO' ? 'Activar' : 'Desactivar'}</button></td>
+                <td><b>${s.identificador}</b></td>
+                <td>Invernadero #${s.invernaderoId}</td>
+                <td>${s.marca}</td>
+                <td class="muted">${s.informacionInterpretacion}</td>
+                <td><span class="pill ${pillClass}">${s.estado}</span></td>
+                <td><button class="btn secondary compact" onclick="cambiarEstadoSensor('${s.identificador}','${nextEstado}')">${nextEstado === 'ACTIVO' ? 'Activar' : 'Desactivar'}</button></td>
             </tr>`;
         }).join('');
 
         document.getElementById('reglasBody').innerHTML = reglas.map(r => `
-            <tr><td><b>${r.sensorId}</b></td><td>${r.tipo}</td><td>${r.valorUmbral}</td><td class="muted">${r.correoDestino}</td>
-            <td><button class="small danger" onclick="eliminarRegla(${r.id})">Eliminar</button></td></tr>
+            <tr>
+                <td><b>${r.sensorId}</b></td>
+                <td>${r.tipo}</td>
+                <td><b>${r.valorUmbral}</b></td>
+                <td class="muted">${r.correoDestino}</td>
+                <td><button class="btn danger compact" onclick="eliminarRegla(${r.id})">Eliminar</button></td>
+            </tr>
         `).join('');
 
         document.getElementById('alarmasBody').innerHTML = alarmas.length === 0
@@ -251,8 +746,8 @@ async function refreshAll() {
                     <td><b>${a.sensorId}</b></td>
                     <td>${a.tipoRegla}</td>
                     <td><b>${a.valorQueProvocoAlarma}</b> / ${a.valorUmbral}</td>
-                    <td>${a.estado}</td>
-                    <td>${a.estado === 'ACTIVA' ? `<button class="small" onclick="cerrarAlarma(${a.id})">Cerrar</button>` : ''}</td>
+                    <td><span class="pill ${a.estado === 'ACTIVA' ? 'red' : ''}">${a.estado}</span></td>
+                    <td>${a.estado === 'ACTIVA' ? `<button class="btn outline compact" onclick="cerrarAlarma(${a.id})">Cerrar</button>` : '<span class="muted">—</span>'}</td>
                 </tr>
             `).join('');
 
@@ -260,9 +755,9 @@ async function refreshAll() {
         const qSeries = dp.toString() ? '?' + dp.toString() : '';
         const reporte = await fetchAuthJson('/api/v1/reportes/series' + qSeries);
         drawLineChart(reporte.series.slice(-25));
-        document.getElementById('statusBadge').textContent = 'HTTPS TLS 1.3 · ' + new Date().toLocaleTimeString();
+        document.getElementById('statusBadge').innerHTML = '<span class="dot"></span> HTTPS TLS 1.3 · ' + new Date().toLocaleTimeString('es-MX', { hour12: false });
     } catch (e) {
-        document.getElementById('statusBadge').textContent = 'Error: ' + e.message;
+        document.getElementById('statusBadge').innerHTML = 'Error: ' + e.message;
     }
 }
 
@@ -270,57 +765,85 @@ function drawLineChart(series) {
     const canvas = document.getElementById('chartCanvas');
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const pad = 35, w = canvas.width - pad * 2, h = canvas.height - pad * 2;
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    const pad = 36, w = canvas.width - pad * 2, h = canvas.height - pad * 2;
+
+    ctx.strokeStyle = '#e5e8f2';
+    ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
         const y = pad + (h / 4) * i;
         ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + w, y); ctx.stroke();
-        ctx.fillStyle = '#94a3b8'; ctx.font = '11px sans-serif';
+        ctx.fillStyle = '#667085';
+        ctx.font = '11px "Segoe UI", Arial, sans-serif';
         ctx.fillText((100 - i * 25).toString(), 6, y + 4);
     }
+
     if (!series || series.length === 0) {
-        ctx.fillStyle = '#94a3b8'; ctx.font = '13px sans-serif';
-        ctx.fillText('Esperando mediciones cifradas del Gateway...', pad + 145, pad + h / 2);
+        ctx.fillStyle = '#667085';
+        ctx.font = '13px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('Esperando lecturas cifradas desde el Gateway...', pad + 140, pad + h / 2);
         return;
     }
+
     const plot = (key, color) => {
-        ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
         series.forEach((m, idx) => {
             const x = pad + (series.length === 1 ? w / 2 : (idx / (series.length - 1)) * w);
             const y = pad + h - (Math.max(0, Math.min(100, m[key])) / 100) * h;
             if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
         ctx.stroke();
+
+        ctx.fillStyle = color;
+        series.forEach((m, idx) => {
+            const x = pad + (series.length === 1 ? w / 2 : (idx / (series.length - 1)) * w);
+            const y = pad + h - (Math.max(0, Math.min(100, m[key])) / 100) * h;
+            ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+        });
     };
-    plot('temperatura', '#f97316');
-    plot('humedad', '#38bdf8');
+    plot('temperatura', '#d57a4d');
+    plot('humedad', '#1f6b7d');
 }
 
 function drawBarChart(promedios) {
     const canvas = document.getElementById('barCanvas');
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const pad = 35, w = canvas.width - pad * 2, h = canvas.height - pad * 2;
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    const pad = 36, w = canvas.width - pad * 2, h = canvas.height - pad * 2;
+
+    ctx.strokeStyle = '#e5e8f2';
+    ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
         const y = pad + (h / 4) * i;
         ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + w, y); ctx.stroke();
-        ctx.fillStyle = '#94a3b8'; ctx.font = '11px sans-serif';
+        ctx.fillStyle = '#667085';
+        ctx.font = '11px "Segoe UI", Arial, sans-serif';
         ctx.fillText((100 - i * 25).toString(), 6, y + 4);
     }
+
     if (!promedios || promedios.length === 0) return;
     const groupW = w / promedios.length;
     promedios.forEach((p, i) => {
         const cx = pad + i * groupW + groupW / 2;
-        const barW = Math.min(48, groupW * 0.25);
+        const barW = Math.min(48, groupW * 0.24);
         const tH = (Math.min(100, p.promedioTemperaturaC) / 100) * h;
         const hH = (Math.min(100, p.promedioHumedadPct) / 100) * h;
-        ctx.fillStyle = '#f97316';
-        ctx.fillRect(cx - barW - 4, pad + h - tH, barW, tH);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(cx + 4, pad + h - hH, barW, hH);
-        ctx.fillStyle = '#cbd5e1'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(p.nombre.substring(0, 22), cx, canvas.height - 10);
+
+        ctx.fillStyle = '#d57a4d';
+        ctx.fillRect(cx - barW - 5, pad + h - tH, barW, tH);
+        ctx.fillStyle = '#1f6b7d';
+        ctx.fillRect(cx + 5, pad + h - hH, barW, hH);
+
+        ctx.fillStyle = '#20283b';
+        ctx.font = 'bold 11px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.promedioTemperaturaC + '°', cx - barW / 2 - 5, pad + h - tH - 6);
+        ctx.fillText(p.promedioHumedadPct + '%', cx + barW / 2 + 5, pad + h - hH - 6);
+
+        ctx.fillStyle = '#475467';
+        ctx.font = '11px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(p.nombre.substring(0, 26), cx, canvas.height - 10);
         ctx.textAlign = 'left';
     });
 }
@@ -342,10 +865,10 @@ async function registrarSensor() {
     const id = document.getElementById('newSensorId').value.trim();
     const marca = document.getElementById('newSensorMarca').value;
     const inv = parseInt(document.getElementById('newSensorInv').value, 10) || 1;
-    if (!id) return setFeedback('Ingresa un ID de sensor', true);
+    if (!id) return setFeedback('Ingresa un identificador de sensor.', true);
     await execMutation('/api/v1/sensores', 'POST',
         { identificador: id, invernaderoId: inv, marca, modelo: marca + '-v1', estado: 'ACTIVO', informacionInterpretacion: 'Registrado via HTTPS+JWT' },
-        'Sensor ' + id + ' registrado.');
+        'Sensor ' + id + ' registrado correctamente.');
     document.getElementById('newSensorId').value = '';
 }
 
@@ -358,7 +881,7 @@ async function crearRegla() {
     const sensorId = document.getElementById('newReglaSensor').value.trim();
     const tipo = document.getElementById('newReglaTipo').value;
     const valorUmbral = parseFloat(document.getElementById('newReglaUmbral').value);
-    if (!sensorId) return setFeedback('Ingresa el ID de sensor', true);
+    if (!sensorId) return setFeedback('Ingresa el ID de sensor.', true);
     await execMutation('/api/v1/alarmas/reglas', 'POST',
         { sensorId, tipo, valorUmbral, activa: true, correoDestino: 'alerta@invernaderos.mx', dispositivoMovil: 'mobile-token-01' },
         'Regla creada para ' + sensorId + '.');
@@ -372,6 +895,10 @@ async function eliminarRegla(id) {
 async function cerrarAlarma(id) {
     await execMutation('/api/v1/alarmas/historial/' + id + '/cerrar', 'PUT', null, 'Alarma #' + id + ' cerrada.');
 }
+
+document.getElementById('loginPass').addEventListener('keydown', e => {
+    if (e.key === 'Enter') iniciarSesion();
+});
 
 refreshAll();
 setInterval(refreshAll, 3000);
